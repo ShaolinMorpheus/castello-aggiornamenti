@@ -29,7 +29,8 @@ function finestra(titolo,nota,testo,tasti){
   for(const[k,fn]of[...tasti,['Chiudi',via]]){const b=document.createElement('button');b.textContent=k;if(fn!==via)b.className='si';b.onclick=()=>fn(t,n,via);f.querySelector('.r').append(b)}
   for(const e of['keydown','keyup','keypress','pointerdown','mousedown','touchstart','wheel'])f.addEventListener(e,x=>{x.stopPropagation();if(e==='keydown'&&x.key==='Escape')via()});
   document.body.append(f);t.focus();testo&&t.select()}
-window.castello={
+window.castello={presi:0,
+  prendi:async(u,cb)=>{const C=window.castello;C.presi=0;try{const r=await fetch(u);if(!r.ok)throw 0;const l=r.body.getReader(),p=[];for(;;){const{done,value}=await l.read();if(done)break;p.push(value);C.presi+=value.length}cb(await new Blob(p).arrayBuffer())}catch(e){console.error('scarico',e);cb(null)}},
   mostra:c=>finestra('I tuoi progressi','Copia questo codice e conservalo, oppure mandalo a te stesso. Sul telefono: Progressi, Incolla.',c,[
     ['Copia',async(t,n)=>{t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{ok=document.execCommand('copy')}n.textContent=ok?'Copiato.':'Premi Ctrl+C per copiare.'}],
     ['Salva in un file',t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t.value],{type:'text/plain'}));a.download='Castello progressi.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}]]),
