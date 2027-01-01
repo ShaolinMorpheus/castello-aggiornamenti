@@ -1,1 +1,66 @@
-<!doctype html><meta charset=utf-8><title>Castello</title><p>Il gioco nel browser arriva tra poco.
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Castello</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="robots" content="noindex"><link rel="icon" href="icona.png">
+<!-- La pagina del gioco nel browser. Non contiene il gioco: a ogni apertura legge versione.json (firmato) e carica l'ultima versione pubblicata,
+     con lo stesso pacchetto che scarica l'app. Si cambia solo se cambia il motore o questa pagina: strumenti/web.sh -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0d0c0e;color:#f2e6c8;font:18px/1.45 Georgia,serif;overflow:hidden;touch-action:none}
+canvas{display:block;outline:none}#su{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0d0c0e;padding:24px;text-align:center}
+#su img{width:110px;image-rendering:pixelated}h1{margin:0;font-size:52px;font-weight:400;letter-spacing:.02em}#che{color:#cbbd9c;max-width:34em}
+#bar{width:min(440px,80vw);height:16px;border:3px solid #6b4526;background:#1d1c20}#bar i{display:block;height:100%;width:0;background:#c9532f}
+button{font:inherit;color:#f2e6c8;background:#6b4526;border:2px solid #c9a24a;padding:9px 20px;cursor:pointer}button.si{background:#a8361f}button:focus-visible{outline:3px solid #ffd86b}
+.fin{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}.fin>div{background:#241c17;border:3px solid #6b4526;padding:20px;width:min(680px,100%);display:flex;flex-direction:column;gap:12px}
+textarea{width:100%;height:200px;background:#0d0c0e;color:#cbbd9c;border:2px solid #6b4526;font:13px/1.35 monospace;padding:8px;resize:none;touch-action:auto}.fin p{margin:0}.r{display:flex;gap:10px;flex-wrap:wrap}.r>*{flex:1}
+#nuova{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#241c17;border:2px solid #c9a24a;padding:8px 12px;display:none;gap:12px;align-items:center;max-width:94vw}
+</style></head><body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="su"><img src="icona.png" alt=""><h1>Castello</h1><div id="bar"><i></i></div><div id="che" role="status">Cerco l'ultima versione...</div></div>
+<div id="nuova"><span></span><button class="si">Ricarica</button></div>
+<script src="motore.js"></script>
+<script>
+const $=q=>document.querySelector(q),P=new URLSearchParams(location.search).get('dati')||'',
+DATI=/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/$/.test(P)?P:'https://raw.githubusercontent.com/ShaolinMorpheus/castello-aggiornamenti/main/',
+CHIAVE='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvXuGdVF7w9Fmi1RdafaFfHu88Hq6Y+DoG4IESKZL9ZON9ONaVkoq96pzoSlLajSmrjDfM740rx9rN0x8gThTio2Sv8A8U07vDhecyJGv3OT8BWtQVdDUebzOmb7KtBJE1PGZRYLDkm23Y4TLj4LuTzz5HD8D8Uyzrguoa/XBwnudjdbc2V+IQlORU4o/jo3scnRCtBbk3dchM33hxT23IK35SY+/H6IsSV1YdLddI6rgGMcMZtmc89vMCT5lYPEzhAQn2LOxNXSO/pq9/SrWOFntKQDW3vMucE+tdPiEBA8gfKTe0r8D9ew8Qux4uCh90S6CV3dPgMGqKQ69kiKMyQIDAQAB',
+b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),dillo=t=>$('#che').textContent=t,dep=async()=>{try{return await caches.open('castello')}catch{return null}};
+// ---- le caselle per copiare e incollare i progressi: le apre il gioco (progressi.gd)
+function finestra(titolo,nota,testo,tasti){
+  const f=document.createElement('div');f.className='fin';f.innerHTML='<div role="dialog"><p><b></b></p><p></p><textarea spellcheck="false"></textarea><p class="n" role="status"></p><div class="r"></div></div>';
+  const t=f.querySelector('textarea'),n=f.querySelector('.n'),via=()=>{f.remove();$('#canvas').focus()};f.querySelector('b').textContent=titolo;f.querySelectorAll('p')[1].textContent=nota;t.value=testo;t.readOnly=!!testo;
+  for(const[k,fn]of[...tasti,['Chiudi',via]]){const b=document.createElement('button');b.textContent=k;if(fn!==via)b.className='si';b.onclick=()=>fn(t,n,via);f.querySelector('.r').append(b)}
+  for(const e of['keydown','keyup','keypress','pointerdown','mousedown','touchstart','wheel'])f.addEventListener(e,x=>{x.stopPropagation();if(e==='keydown'&&x.key==='Escape')via()});
+  document.body.append(f);t.focus();testo&&t.select()}
+window.castello={
+  mostra:c=>finestra('I tuoi progressi','Copia questo codice e conservalo, oppure mandalo a te stesso. Sul telefono: Progressi, Incolla.',c,[
+    ['Copia',async(t,n)=>{t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{ok=document.execCommand('copy')}n.textContent=ok?'Copiato.':'Premi Ctrl+C per copiare.'}],
+    ['Salva in un file',t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t.value],{type:'text/plain'}));a.download='Castello progressi.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}]]),
+  incolla:cb=>finestra('Incolla i progressi','Incolla qui il codice copiato dal telefono (Ctrl+V), o apri il file in cui l\'hai salvato.','',[
+    ['Riprendi da qui',(t,n,via)=>{if(!t.value.trim()){n.textContent='La casella è vuota.';return}const v=t.value;via();cb(v)}],
+    ['Apri un file',(t,n)=>{const i=document.createElement('input');i.type='file';i.accept='.txt,text/plain';i.onchange=async()=>{if(i.files[0]){t.value=await i.files[0].text();n.textContent='File letto: premi Riprendi da qui.'}};i.click()}]])};
+// ---- il foglio della versione, firmato con la stessa chiave dell'app
+async function versione(){
+  const r=await fetch(DATI+'versione.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('rete '+r.status);const v=await r.json();
+  const k=await crypto.subtle.importKey('spki',b64(CHIAVE),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',k,b64(v.firma),new TextEncoder().encode(v.dati)))throw Error('firma');return JSON.parse(v.dati)}
+let fatti=0,tutti=1;const passo=n=>{fatti+=n;$('#bar i').style.width=Math.min(100,fatti*100/tutti)+'%'};
+async function prendi(url,byte,sha){ // dal deposito del browser se c'e' gia', se no si scarica e si controlla
+  const d=await dep(),c=d&&await d.match(url).catch(()=>null);if(c){const b=await c.arrayBuffer();if(b.byteLength===byte){passo(byte);return b}}
+  const r=await fetch(url);if(!r.ok)throw Error('rete '+r.status);const l=r.body.getReader(),p=[];for(;;){const{done,value}=await l.read();if(done)break;p.push(value);passo(value.length)}
+  const b=await new Blob(p).arrayBuffer();if(b.byteLength!==byte)throw Error('scarico interrotto');
+  if(sha){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==sha)throw Error('file rovinato')}
+  if(d)try{await d.put(url,new Response(b))}catch{}return b}
+let ora=0;
+async function via(){
+  if(!self.WebAssembly||!self.DecompressionStream||!document.createElement('canvas').getContext('webgl2'))throw Error('vecchio');
+  const v=await versione(),w=v.web;if(!w)throw Error('senza');ora=v.codice;dillo('Carico la versione '+v.versione+'. La prima volta ci vuole un po\', poi parte subito.');
+  const M=await(await fetch('motore.json',{cache:'no-cache'})).json(),f=w.file.map(x=>({...x,url:DATI+x.file})),mu=new URL('motore.wasm.gz?'+M.sha256.slice(0,12),location.href).href;
+  tutti=M.byte+f.reduce((a,x)=>a+x.byte,0);const b=await Promise.all([prendi(mu,M.byte,M.sha256),...f.map(x=>prendi(x.url,x.byte,x.sha256))]);
+  const d=await dep();if(d)for(const q of await d.keys())if(![mu,...f.map(x=>x.url)].includes(q.url))d.delete(q);
+  dillo('Apro il castello...');const wasm=await new Response(new Blob([b[0]]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),f0=window.fetch;
+  window.fetch=(u,o)=>{u=String(u.url||u);if(u.endsWith('motore.wasm'))return Promise.resolve(new Response(wasm,{headers:{'Content-Type':'application/wasm'}}));if(u.endsWith('base.pck'))return Promise.resolve(new Response(b[1]));return f0(u,o)};
+  const e=new Engine({executable:'motore',mainPack:'base.pck',canvas:$('#canvas'),canvasResizePolicy:2,focusCanvas:true,experimentalVK:true,args:[],fileSizes:{'motore.wasm':wasm.byteLength,'base.pck':b[1].byteLength},onProgress(){}});
+  for(let i=2;i<b.length;i++)await e.preloadFile(b[i],'/castello.pck');
+  await e.startGame();window.fetch=f0;$('#su').remove();navigator.storage?.persist?.();setInterval(guarda,6e5);document.addEventListener('visibilitychange',()=>document.hidden||guarda())}
+let visto=0;async function guarda(){if(Date.now()-visto<3e5)return;visto=Date.now();try{const v=await versione();if(v.codice>ora&&v.web){$('#nuova span').textContent='È uscita la versione '+v.versione+'.';$('#nuova').style.display='flex'}}catch{}}
+$('#nuova button').onclick=()=>location.reload();
+via().catch(x=>{console.error(x);const m=x.message;dillo(m==='vecchio'?'Questo browser è troppo vecchio: prova con Chrome, Edge o Firefox aggiornati.':m==='senza'?'La versione per il browser non è ancora uscita: riprova tra poco.':m==='firma'?'Non riconosco questa versione: per sicurezza non la apro.':'Non riesco a caricare il gioco ('+m+'). Controlla la rete e ricarica la pagina.');$('#bar').remove();const b=document.createElement('button');b.textContent='Ricarica';b.onclick=()=>location.reload();$('#su').append(b)});
+</script></body></html>
