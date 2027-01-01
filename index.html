@@ -51,9 +51,10 @@ async function prendi(url,byte,sha){ // dal deposito del browser se c'e' gia', s
   if(d)try{await d.put(url,new Response(b))}catch{}return b}
 let ora=0;
 async function via(){
-  if(!self.WebAssembly||!self.DecompressionStream||!document.createElement('canvas').getContext('webgl2'))throw Error('vecchio');
+  if(!self.WebAssembly||!self.DecompressionStream||!crypto.subtle)throw Error('vecchio');if(!document.createElement('canvas').getContext('webgl2'))throw Error('grafica');
   const v=await versione(),w=v.web;if(!w)throw Error('senza');ora=v.codice;dillo('Carico la versione '+v.versione+'. La prima volta ci vuole un po\', poi parte subito.');
-  const M=await(await fetch('motore.json',{cache:'no-cache'})).json(),f=w.file.map(x=>({...x,url:DATI+x.file})),mu=new URL('motore.wasm.gz?'+M.sha256.slice(0,12),location.href).href;
+  const M=await(await fetch('motore.json',{cache:'no-cache'})).json(),f=w.file.map(x=>({...x,url:DATI+x.file})),mu=new URL('motore.wasm.gz?'+M.sha256.slice(0,12),/githack/.test(location.host)?DATI.replace('/main/','/gh-pages/'):location.href).href // githack e' la casa di riserva: i file grossi si prendono da GitHub
+  ;
   tutti=M.byte+f.reduce((a,x)=>a+x.byte,0);const b=await Promise.all([prendi(mu,M.byte,M.sha256),...f.map(x=>prendi(x.url,x.byte,x.sha256))]);
   const d=await dep();if(d)for(const q of await d.keys())if(![mu,...f.map(x=>x.url)].includes(q.url))d.delete(q);
   dillo('Apro il castello...');const wasm=await new Response(new Blob([b[0]]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),f0=window.fetch;
@@ -63,5 +64,5 @@ async function via(){
   await e.startGame();window.fetch=f0;$('#su').remove();navigator.storage?.persist?.();setInterval(guarda,6e5);document.addEventListener('visibilitychange',()=>document.hidden||guarda())}
 let visto=0;async function guarda(){if(Date.now()-visto<3e5)return;visto=Date.now();try{const v=await versione();if(v.codice>ora&&v.web){$('#nuova span').textContent='È uscita la versione '+v.versione+'.';$('#nuova').style.display='flex'}}catch{}}
 $('#nuova button').onclick=()=>location.reload();
-via().catch(x=>{console.error(x);const m=x.message;dillo(m==='vecchio'?'Questo browser è troppo vecchio: prova con Chrome, Edge o Firefox aggiornati.':m==='senza'?'La versione per il browser non è ancora uscita: riprova tra poco.':m==='firma'?'Non riconosco questa versione: per sicurezza non la apro.':'Non riesco a caricare il gioco ('+m+'). Controlla la rete e ricarica la pagina.');$('#bar').remove();const b=document.createElement('button');b.textContent='Ricarica';b.onclick=()=>location.reload();$('#su').append(b)});
+via().catch(x=>{console.error(x);const m=x.message;dillo(m==='vecchio'?'Questo browser è troppo vecchio: prova con Chrome, Edge o Firefox aggiornati.':m==='grafica'?'Questo browser non riesce a usare la scheda grafica (WebGL 2). Accendi l\'accelerazione hardware nelle sue impostazioni, o prova con un altro browser.':m==='senza'?'La versione per il browser non è ancora uscita: riprova tra poco.':m==='firma'?'Non riconosco questa versione: per sicurezza non la apro.':'Non riesco a caricare il gioco ('+m+'). Controlla la rete e ricarica la pagina.');$('#bar').remove();const b=document.createElement('button');b.textContent='Ricarica';b.onclick=()=>location.reload();$('#su').append(b)});
 </script></body></html>
