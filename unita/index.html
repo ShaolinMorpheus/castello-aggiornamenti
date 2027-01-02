@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Castello: prova delle unità</title>
-<meta name="claude:search" content="Demo di un gioco di castelli visto in assonometria. Otto pulsanti cambiano al volo l'aspetto di soldati e popolani: come sono adesso e sette proposte, dalla pixel art a figure realistiche. Si guardano in fila da vicino, fermi, in cammino o mentre colpiscono, oppure al lavoro nel villaggio. Si trascina e si ingrandisce.">
+<meta name="claude:search" content="Demo di un gioco di castelli visto in assonometria. Nove pulsanti cambiano al volo l'aspetto di soldati e popolani: come sono adesso e otto proposte, dalla pixel art a figure realistiche. Si guardano in fila da vicino, fermi, in cammino o mentre colpiscono, oppure al lavoro nel villaggio. Si trascina e si ingrandisce.">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#2b3319;color:#f6ecd6;font:600 16px/1.2 "Trebuchet MS",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -17,7 +17,7 @@ button:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
 @media(max-width:560px){nav{gap:4px;padding:5px}button{padding:4px 8px;font-size:15px}}
 #su{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:#2a1d14;border:3px solid #120c08;max-width:calc(100vw - 16px)}#su button{min-height:44px;padding:4px 12px;font-size:15px}#gesti{display:flex;gap:6px}#gesti[hidden]{display:none}
 #giro{top:84px!important}
-@media(max-width:560px){#su{gap:3px;padding:4px}#gesti{gap:3px}#su button{padding:4px 5px;font-size:12px}nav{left:8px!important;right:8px;transform:none!important;display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))}nav button{padding:4px 0!important}nav small{display:none}nav button{font-size:12px!important}}
+@media(max-width:560px){#su{gap:3px;padding:4px}#gesti{gap:3px}#su button{padding:4px 5px;font-size:12px}nav{left:8px!important;right:8px;transform:none!important;display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))}nav button{padding:4px 0!important}nav small{display:none}nav button{font-size:12px!important}nav button:first-child{font-size:10px!important}}
 </style></head><body>
 <canvas id="c" aria-label="Il villaggio in movimento"></canvas>
 <div id="su"><button id="vista" aria-pressed="false">Villaggio</button><span id="gesti"></span></div>
@@ -35,11 +35,16 @@ const STILI=[
  {n:'D',d:'realistica',k:2,ks:3,base:'b',prof:'p2',fogli:'d',liscio:1},
  {n:'E',d:'immagine',k:2,ks:3,base:'b',prof:'p2',fogli:'e',liscio:1},
  {n:'F',d:'fluida',k:2,ks:3,base:'b',prof:'p2',fogli:'f',liscio:1,anim:1},
- {n:'G',d:'classica',k:2,ks:2.5,base:'b',prof:'p2',fogli:'g',liscio:1,anim:1}];
+ {n:'G',d:'classica',k:2,ks:2.5,base:'b',prof:'p2',fogli:'g',liscio:1,anim:1},
+ {n:'H',d:'originale',k:2,ks:2.5,base:'b',prof:'p2',fogli:'h',liscio:1,anim:1}];
 const COMUNI={d_donna:'e_donna',d_monk:'e_monk'};  // fogli uguali nelle due versioni
 // F e G hanno un foglio per gesto, ritagliato: misure, appoggio e numero di pose nel .json accanto
 const GESTI=Object.entries({vill:'fermo cammina colpo',porta:'cammina',donna:'fermo cammina',monk:'fermo cammina',spear:'fermo cammina colpo',sword:'fermo cammina colpo',archer:'fermo cammina colpo',xbow:'fermo cammina',lord:'fermo cammina',knight:'fermo cammina colpo',templ:'fermo cammina'}).flatMap(([t,g])=>g.split(' ').map(a=>`_${t}_${a}`));
 const misure={};
+// H: cavalieri ritagliati dall'immagine di Daves, e da fermi anche gli altri personaggi; quello che nelle immagini non c'e' viene dalla G
+const FRONTE=['vill','monk','spear','sword','archer','xbow','lord'].map(t=>`h_${t}_fronte`);
+const fg=(s,n)=>s.fogli==='h'?/knight|templ/.test(n)?'h'+n.replace('templ','knight'):'g'+n:s.fogli+n;
+const gesti=s=>[...new Set(GESTI.map(n=>fg(s,n))),...(s.fogli==='h'?FRONTE:[])];
 const foglio=(s,t)=>{const n=`${s.fogli}_${t}`;return(COMUNI[n]??n)+'.webp'};
 const W=1560,H=926,M=22.6274;                       // mondo in pixel del gioco; pixel per metro
 const TIPI=['vill','porta','donna','monk','spear','sword','archer','xbow','lord','knight','templ']; // un foglio per tipo: pose in colonna, 8 direzioni in riga
@@ -65,13 +70,13 @@ const crea=()=>{
 // ---- Immagini: si caricano solo quelle dello stile scelto; sulla scheda video ne restano due alla volta
 const img={},tex={};
 const carica=n=>img[n]??=new Promise((si,no)=>{const i=new Image;i.onload=()=>si(i);i.onerror=()=>{delete img[n];no(Error(n))};i.src='img/'+n});
-const nomi=s=>[s.base+'.webp',s.prof+'.png',...(s.anim?GESTI.map(n=>s.fogli+n+'.webp'):TIPI.map(t=>foglio(s,t))),...Array.from({length:FASI},(_,i)=>`${s.base}_f${i}.png`),...Array.from({length:FASI},(_,i)=>`${s.prof}_f${i}.png`)];
+const nomi=s=>[s.base+'.webp',s.prof+'.png',...(s.anim?gesti(s).map(n=>n+'.webp'):TIPI.map(t=>foglio(s,t))),...Array.from({length:FASI},(_,i)=>`${s.base}_f${i}.png`),...Array.from({length:FASI},(_,i)=>`${s.prof}_f${i}.png`)];
 const metti=(n,i,dati)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!dati);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);const f=dati?gl.NEAREST:gl.LINEAR;for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return tex[n]={t,w:i.width,h:i.height}};
 let ora=null,voluto=0,recenti=[];
 async function scegli(k){
  voluto=k;const s=STILI[k],l=nomi(s);let fatti=0;
  $('giro').hidden=!ora||l.every(n=>img[n]?.ok);
- try{if(s.anim)await Promise.all(GESTI.map(async n=>{n=s.fogli+n;misure[n]??=await(await fetch(`img/${n}.json`)).json()}));const ii=await Promise.all(l.map(async n=>{const p=carica(n),i=await p;p.ok=1;$('barra').style.width=100*++fatti/l.length+'%';return i}));
+ try{if(s.anim)await Promise.all(gesti(s).map(async n=>{misure[n]??=await(await fetch(`img/${n}.json`)).json()}));const ii=await Promise.all(l.map(async n=>{const p=carica(n),i=await p;p.ok=1;$('barra').style.width=100*++fatti/l.length+'%';return i}));
   if(voluto!==k)return;
   recenti=[k,...recenti.filter(x=>x!==k)].slice(0,1);const servono=new Set(recenti.flatMap(x=>nomi(STILI[x])));
   for(const n in tex)if(!servono.has(n)){gl.deleteTexture(tex[n].t);delete tex[n]}
@@ -156,7 +161,7 @@ const zoom=(k,x,y)=>{const mx=cx+(x-vw/2)/z,my=cy+(y-vh/2)/z,z0=z;z=Math.min(Mat
 const dita=new Map;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);dita.set(e.pointerId,[e.clientX,e.clientY])};
 cv.onpointermove=e=>{const p=dita.get(e.pointerId);if(!p)return;const l=[...dita.values()];if(l.length===1){cx-=(e.clientX-p[0])/z;cy-=(e.clientY-p[1])/z;limiti()}else{const o=l.find(q=>q!==p),d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(d0>8)zoom(d1/d0,(e.clientX+o[0])/2,(e.clientY+o[1])/2);cx-=(e.clientX-p[0])/2/z;cy-=(e.clientY-p[1])/2/z;limiti()}p[0]=e.clientX;p[1]=e.clientY};
 cv.onpointerup=cv.onpointercancel=e=>dita.delete(e.pointerId);cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});addEventListener('resize',misura);
-addEventListener('keydown',e=>{const k={1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:7}[e.key];if(k!=null)scegli(k)});
+addEventListener('keydown',e=>{const k={1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:7,9:8}[e.key];if(k!=null)scegli(k)});
 
 // ---- Disegno
 const usa=p=>{gl.useProgram(p.p);gl.uniform4f(p.u.cam,cx,cy,2*z/vw,2*z/vh);return p.u};
@@ -170,8 +175,8 @@ function disegna(){
  for(const o of G)o.p=iso(o.u,o.v);gl.uniform1f(u.vecchia,s.k===1?1:0);const fila=[...G].sort((a,b)=>a.p[1]-b.p[1]);
  for(const ombra of s.k===1?[0]:[1,0]){gl.uniform1f(u.scuro,ombra);
  for(const o of fila){if(ombra&&o.h)continue;
-  if(s.anim){let g=o.kk==='porta'?'cammina':o.g??'fermo',n=`${s.fogli}_${o.kk}_${g}`;if(!misure[n])n=`${s.fogli}_${o.kk}_cammina`;const e=misure[n],t=tex[n+'.webp'],[x,y]=o.p,su=o.h*M*.866,q=1/(e.k??ks),fq=o.kk==='porta'&&o.g!=='cammina'?0:o.fq??0;
-   const nd=e.d??8,dr=nd===16?o.d16??o.dir*2:o.dir,i=dr*e.n+Math.floor((fq-Math.floor(fq))*e.n),tw=e.w/t.w,th=e.h/t.h,X=Math.round((x-e.ax*q)/q)*q,Y=Math.round((y-su-e.ay*q)/q)*q,sot=(e.h-e.ay-9)*q,h=e.h*q-(ombra?Math.max(0,sot):0);
+  if(s.anim){let g=o.kk==='porta'?'cammina':o.g??'fermo',n=fg(s,`_${o.kk}_${g}`);if(!misure[n])n=fg(s,`_${o.kk}_cammina`);if(s.fogli==='h'&&o.fila&&gesto==='fermi'&&misure[`h_${o.kk}_fronte`])n=`h_${o.kk}_fronte`;const e=misure[n],t=tex[n+'.webp'],[x,y]=o.p,su=o.h*M*.866,q=1/(e.k??ks),fq=o.kk==='porta'&&o.g!=='cammina'?0:o.fq??0;
+   const nd=e.d??8,dr=nd===16?o.d16??o.dir*2:nd===1?0:o.dir,i=dr*e.n+Math.floor((fq-Math.floor(fq))*e.n),tw=e.w/t.w,th=e.h/t.h,X=Math.round((x-e.ax*q)/q)*q,Y=Math.round((y-su-e.ay*q)/q)*q,sot=(e.h-e.ay-9)*q,h=e.h*q-(ombra?Math.max(0,sot):0);
    lega(u,t,ps);gl.uniform1f(u.piede,y-su);gl.uniform1f(u.d0,200+(463-y)/M*1.732-o.h*.5-(o.h?.35:0));gl.uniform2f(u.omb,ombra,y);quadro(u,X,Y,e.w*q,h,(i%e.col)*tw,Math.floor(i/e.col)*th,tw,h/(e.h*q)*th);continue}
   const t=tex[foglio(s,o.kk)],c=t.h/ks/8,b=Math.floor(c*.27),nc=t.w/ks/c,[x,y]=o.p,su=o.h*M*.866;let f=Math.min(o.f,nc-1);
   lega(u,t,ps);gl.uniform1f(u.piede,y-su);gl.uniform1f(u.d0,200+(463-y)/M*1.732-o.h*.5-(o.h?.35:0));
