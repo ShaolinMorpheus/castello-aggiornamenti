@@ -15,12 +15,12 @@ button:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
 #att{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#2b3319;font-size:20px}#att[hidden]{display:none}#att i{display:block;width:240px;height:14px;background:#1a1f0f;border:2px solid #120c08}#att b{display:block;height:100%;width:0;background:#f2c14e}
 #giro{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#2a1d14;padding:8px 14px;border:2px solid #120c08}#giro[hidden]{display:none}
 @media(max-width:560px){nav{gap:4px;padding:5px}button{padding:4px 8px;font-size:15px}}
-#su{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:#2a1d14;border:3px solid #120c08;max-width:calc(100vw - 16px)}#su button{min-height:44px;padding:4px 12px;font-size:15px}#gesti{display:flex;gap:6px}#gesti[hidden],#cadono[hidden]{display:none}
+#su{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:#2a1d14;border:3px solid #120c08;max-width:calc(100vw - 16px)}#su button{white-space:nowrap;min-height:44px;padding:4px 12px;font-size:15px}#gesti{display:flex;gap:6px}#gesti[hidden],#cadono[hidden]{display:none}
 #giro{top:84px!important}
 @media(max-width:560px){#su{gap:3px;padding:4px}#gesti{gap:3px}#su button{padding:4px 4px;font-size:11px}nav{left:8px!important;right:8px;transform:none!important;display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))}nav button{padding:4px 0!important}nav small{display:none}nav button{font-size:12px!important}nav button:first-child{font-size:10px!important}}
 </style></head><body>
 <canvas id="c" aria-label="Il villaggio in movimento"></canvas>
-<div id="su"><button id="vista" aria-pressed="false">Villaggio</button><span id="gesti"></span></div>
+<div id="su"><button id="vista" aria-pressed="false">In azione</button><span id="gesti"></span></div>
 <nav aria-label="Aspetto delle unità" id="nav"></nav>
 <div id="giro" hidden>Carico i disegni...</div>
 <div id="att"><span id="dice">Carico il villaggio</span><i><b id="barra"></b></i></div>
@@ -119,15 +119,20 @@ nuovo({k:'vill',lav:1,u:-6.6,v:5.6,dir:6});nuovo({k:'vill',lav:1,u:-5,v:6.7,dir:
 nuovo({k:'vill',lav:1,u:-16.6,v:-1.2,dir:3});nuovo({k:'vill',lav:1,u:-15.7,v:.9,dir:4});nuovo({k:'porta',via:[[-15.4,-.2],[-13.4,-1.4]],ferma:1.4,vuoto:'vill'});
 nuovo({k:'vill',via:[[-10.4,3.6],[-10.4,6.8],[-12.6,6],[-12.6,1]],ferma:2});
 [12.7,13.9,15.1].forEach((u,i)=>nuovo({k:'archer',tira:1,u,v:9.4,dir:2,t:i*.9}));
-nuovo({k:'sword',duello:0,u:11.9,v:-2.6,dir:0});nuovo({k:'sword',duello:1,u:12.95,v:-2.6,dir:4});nuovo({k:'spear',u:12.3,v:-4.2,dir:6});
+nuovo({k:'sword',duello:0,u:11.9,v:-2.6,dir:0});nuovo({k:'sword',duello:1,u:12.95,v:-2.6,dir:4});nuovo({k:'spear',via:[[12.3,-4.2],[14,-3.4]],ferma:.8});
 const GIRO=[[11.3,-13],[11.3,7.6],[12,12],[-1,12.8],[-6,12.7]];
 nuovo({k:'knight',via:GIRO,vel:3.1,ferma:3});nuovo({k:'templ',via:GIRO.map(([a,b])=>[a+.9,b+.9]),vel:3.1,ferma:3,sosta:.7});nuovo({k:'knight',via:GIRO,vel:2.9,ferma:3,i:4,verso:-1,sosta:6});
 for(const[u,v,d]of[[3.5,9.4,6],[6.5,9.4,6],[-6.5,9.4,6],[9.4,3.5,0],[9.4,-1.5,0],[9.4,-6.5,0]])nuovo({k:'archer',u,v,dir:d,h:3.35,guarda:d});
-nuovo({k:'spear',u:-3.7,v:11.3,dir:6});nuovo({k:'spear',u:.8,v:11.3,dir:6});nuovo({k:'donna',u:2.4,v:2.5,dir:0});nuovo({k:'vill',u:-2,v:2.4,dir:0});
+nuovo({k:'spear',via:[[-3.7,11.5],[-7,11.5]],ferma:.8});nuovo({k:'spear',via:[[.8,11.5],[4.4,11.5]],ferma:.8});nuovo({k:'donna',u:2.4,v:2.5,dir:0});nuovo({k:'vill',u:-2,v:2.4,dir:0});
 nuovo({k:'monk',via:[[2.2,-.6],[7.6,1.6],[7.6,3.4]],ferma:3,vel:.95});nuovo({k:'lord',via:[[-2.2,1],[-2.2,5.2],[1.4,5.2],[1.4,1]],anello:1,ferma:1.5,vel:1.05});
 nuovo({k:'xbow',via:[[11.6,-8],[11.6,3]],ferma:3});nuovo({k:'xbow',via:[[12.5,-8],[12.5,3]],ferma:3});
 // solo nella H: altri due a cavallo di ronda, e chi e' chi
-nuovo({k:'knight',hk:'razzia',soloH:1,via:GIRO.map(([a,b])=>[a+.5,b+.4]),vel:3.3,ferma:2,i:2,sosta:3});nuovo({k:'knight',hk:'cammello',soloH:1,via:GIRO.map(([a,b])=>[a+1.1,b+1]),vel:2.8,ferma:3,i:3,verso:-1,sosta:1});
+const CITTA=[[-1.5,13.4],[-1.5,8.5],[-3,8.2],[-3,3.5],[-2.3,0],[1,0],[1.1,-4.4],[2,-6.6],[5.4,-5.5],[8.4,-5.2],[8.4,-1],[7,.6],[3,.6],[1,0],[-2.3,0],[-3,3.5],[-3,8.2],[-1.5,8.5]],CORTE=[[2.5,4.6],[-1.6,4.6],[-2,.3],[2.5,.3]];
+// i cinque a cavallo in colonna per le strade, i quattro fanti in marcia attorno alla piazza, e tutti di ronda fuori dalle mura: nessuno sta fermo
+['ussaro','corno','paladino','cammello','razzia'].forEach((hk,i)=>nuovo({k:'knight',hk,soloH:1,via:CITTA,anello:1,ferma:0,vel:2.3,sosta:i*1.15}));
+['cammello','razzia','ussaro','paladino','corno'].forEach((hk,i)=>nuovo({k:'knight',hk,soloH:1,via:[...CITTA.slice(9),...CITTA.slice(0,9)],anello:1,ferma:0,vel:2.3,sosta:i*1.15}));
+['picca','alabarda','lancia','fante'].forEach((hk,i)=>nuovo({k:'spear',hk,soloH:1,via:CORTE.map(([a,b])=>[a+.35,b+.3]),anello:1,ferma:0,sosta:i*1.15}));
+['razzia','cammello','ussaro'].forEach((hk,i)=>nuovo({k:'knight',hk,soloH:1,via:GIRO.map(([a,b])=>[a+.5+i*.2,b+.4+i*.2]),vel:3-i*.1,ferma:1,i:i+1,verso:i%2?-1:1,sosta:i*2}));
 {const q={spear:['lancia','picca','alabarda'],sword:['fante','alabarda','fante'],knight:['paladino','corno'],templ:['ussaro']},c={};for(const o of G)if(q[o.k]&&!o.hk){c[o.k]??=0;o.hk=q[o.k][c[o.k]++%q[o.k].length]}}
 // la fila da guardare da vicino, sul prato in basso a destra
 const FILA=['vill','monk','donna','spear','sword','archer','xbow','lord','knight'];let gesto='fermi';
@@ -136,7 +141,7 @@ FILA.forEach((k,i)=>{const x=1150+i*40+(i===8?16:0),a=(x-780)/32,b=(810-463)/16;
 const PASSO={knight:2.05,templ:2.05,donna:.52,monk:.55};   // caselle percorse in un ciclo: i piedi non slittano
 function muovi(o,dt){
  const u=o.u,v=o.v,an=ora.anim,vel=o.vel;if(an)o.vel*=/knight|templ/.test(o.k)?1:.62;passo(o,dt);o.vel=vel;if(!an)return;
- const h=ora.fogli==='h'&&o.hk,d=Math.hypot(o.u-u,o.v-v);o.d16=o.fila&&gesto==='girano'?(14+Math.floor(tempo/.3))%16:d>1e-4?((Math.round(Math.atan2(-(o.v-v),o.u-u)/(Math.PI/8))%16)+16)%16:o.dir*2;o.q=(o.q??Math.random())+(d?d/((PASSO[o.k]??.68)*(h&&o.k!=='spear'&&o.k!=='sword'?.87:1)):0);o.w=(o.w??Math.random()*3)+dt;
+ const h=ora.fogli==='h'&&o.hk,d=Math.hypot(o.u-u,o.v-v);o.d16=o.fila&&gesto==='girano'?(14+Math.floor(tempo/.3))%16:d>1e-4?((Math.round(Math.atan2(-(o.v-v),o.u-u)/(Math.PI/8))%16)+16)%16:o.dir*2;o.q=(o.q??Math.random())+(d?d/(h?HU.indexOf(h)<5?1.9:.9:PASSO[o.k]??.68):0);o.w=(o.w??Math.random()*3)+dt;
  if(h&&o.fila){const ca=o.n<5,p=(tempo+o.n*.23)%2.7/2.1,m=tempo%4.6-.7;o.q=tempo*(ca?1.55:1.15)+o.n*.13;
   if(gesto==='colpiscono'){o.dir=Math.floor((tempo+o.n*.23)/5.4)%2?6:0;[o.g,o.fq]=p<1?['colpo',p]:['fermo',0]}else if(gesto==='cadono'){o.dir=0;[o.g,o.fq]=m<0?['fermo',0]:['morte',Math.min(.99,m/1.7)]}else[o.g,o.fq]=gesto==='camminano'?['cammina',o.q]:['fermo',0];return}
  if(h&&o.duello!=null){const p=((o.t0??0)+o.duello*1.3)%2.8/2.1;[o.g,o.fq]=p<1?['colpo',p]:['fermo',0];return}
@@ -186,7 +191,7 @@ function disegna(){
  for(const ombra of s.k===1?[0]:[1,0]){gl.uniform1f(u.scuro,ombra);
  for(const o of fila){if(ombra&&o.h||o.soloH&&!acca)continue;
   if(s.anim){let g=o.kk==='porta'?'cammina':o.g??'fermo',n=fg(s,o,g);if(!misure[n])n=fg(s,o,'cammina');const e=misure[n],t=tex[n+'.webp'],su=o.h*M*.866,q=1/(e.k??ks),fq=o.kk==='porta'&&o.g!=='cammina'?0:o.fq??0;let[x,y]=o.p;const nd=e.d??8;
-   let c=Math.floor((fq-Math.floor(fq))*e.n),al=1,dr=nd===16?o.d16??o.dir*2:o.dir;
+   const fc=fq/(e.c??1);let c=Math.floor((fc-Math.floor(fc))*e.n),al=1,dr=nd===16?o.d16??o.dir*2:o.dir;
    if(nd===2){dr=o.dir>3?1:0;if(g==='colpo'){const a=fq*(COLPO.length-1),j=Math.floor(a),A=COLPO[j],B=COLPO[Math.min(j+1,COLPO.length-1)];c=A[0];x+=(A[1]+(B[1]-A[1])*(a-j))*(dr?-.8:.8)}else c=fq<.24?0:fq<.5?1:fq<.72?2:3}
    else if(e.n===1)al=1+.007*Math.sin(tempo*2.1+(o.n??o.u)*1.7);
    const i=dr*e.n+c,tw=e.w/t.w,th=e.h/t.h,X=Math.round((x-e.ax*q)/q)*q,Y=al!==1?y-su-e.ay*q*al:Math.round((y-su-e.ay*q)/q)*q,sot=(e.h-e.ay-9)*q,h=(e.h*q-(ombra?Math.max(0,sot):0))*al;
@@ -212,7 +217,7 @@ function giro(t){
 // i posti della H: cavalli dietro e fanti davanti; sul telefono in verticale, tre per riga
 const postoH=n=>vw<vh?[[1262,1350,1440][n%3],[712,790,862][Math.floor(n/3)]]:n<5?[1190+n*77,772]:[1222+(n-5)*80,842];
 const vicino=()=>{if(eH()){const v=vw<vh;z=Math.min(6,Math.max(zmin,Math.min(vw/(v?275:455),(vh-150)/(v?280:190))));cx=v?1350:1340;cy=v?775:768;return limiti()}z=Math.min(6,Math.max(zmin,Math.min(vw/410,(vh-170)/105)));cx=1325;cy=785;limiti()};
-let lontano=0;$('vista').onclick=()=>{lontano=!lontano;$('vista').textContent=lontano?'Da vicino':'Villaggio';$('gesti').hidden=lontano;if(lontano){z=Math.max(zmin,Math.min(1.7,vw/700));cx=760;cy=480;limiti()}else vicino()};
+let lontano=0;$('vista').onclick=()=>{lontano=!lontano;$('vista').textContent=lontano?'Da vicino':'In azione';$('gesti').hidden=lontano;if(lontano){const h=eH();z=Math.max(zmin,Math.min(1.7,vw/(h?800:700)));cx=h?(vw<vh?690:720):760;cy=h?520:480;limiti()}else vicino()};
 for(const[n,t]of[['fermi','Fermi'],['girano','Girano'],['camminano','Camminano'],['colpiscono','Colpiscono'],['cadono','Cadono']]){const b=document.createElement('button');b.textContent=t;if(n==='cadono'){b.id=n;b.hidden=true}b.setAttribute('aria-pressed',n===gesto);b.onclick=()=>{gesto=n;tempo=0;for(const x of $('gesti').children)x.setAttribute('aria-pressed',x===b)};$('gesti').append(b)}
 if(!gl)$('dice').textContent='Questo browser non può mostrare la demo: prova con Chrome aggiornato.';
 else{crea();misura();vicino();
